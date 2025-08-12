@@ -1,0 +1,378 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Tic-Tac-Toe</title>
+    <style>
+        :root {
+            --primary: #2c3e50;
+            --secondary: #3498db;
+            --accent: #e74c3c;
+            --light: #ecf0f1;
+            --dark: #2c3e50;
+            --shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+
+        body {
+            background-color: var(--light);
+            color: var(--dark);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+        }
+
+        .container {
+            width: 100%;
+            max-width: 500px;
+            background: white;
+            border-radius: 10px;
+            padding: 30px;
+            box-shadow: var(--shadow);
+            text-align: center;
+        }
+
+        h1 {
+            margin-bottom: 20px;
+            color: var(--primary);
+        }
+
+        .game-info {
+            margin-bottom: 20px;
+            font-size: 1.2rem;
+            font-weight: bold;
+            min-height: 30px;
+        }
+
+        .game-board {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            grid-gap: 10px;
+            margin: 20px 0;
+        }
+
+        .cell {
+            aspect-ratio: 1;
+            background-color: white;
+            border: 2px solid var(--primary);
+            border-radius: 5px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 3rem;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .cell:hover {
+            background-color: rgba(52, 152, 219, 0.1);
+        }
+
+        .cell.x {
+            color: var(--secondary);
+        }
+
+        .cell.o {
+            color: var(--accent);
+        }
+
+        .controls {
+            display: flex;
+            justify-content: center;
+            gap: 15px;
+            margin-top: 20px;
+        }
+
+        button {
+            padding: 10px 20px;
+            border: none;
+            border-radius: 5px;
+            font-size: 1rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            background-color: var(--primary);
+            color: white;
+        }
+
+        button:hover {
+            transform: translateY(-2px);
+            box-shadow: var(--shadow);
+        }
+
+        button:active {
+            transform: translateY(1px);
+        }
+
+        .winning-cell {
+            background-color: rgba(46, 204, 113, 0.3);
+            animation: pulse 1s infinite alternate;
+        }
+
+        @keyframes pulse {
+            from { transform: scale(1); }
+            to { transform: scale(1.05); }
+        }
+
+        .game-mode {
+            margin-bottom: 20px;
+            display: flex;
+            justify-content: center;
+            gap: 15px;
+        }
+
+        .game-mode button {
+            background-color: var(--light);
+            color: var(--dark);
+            border: 1px solid var(--primary);
+        }
+
+        .game-mode button.active {
+            background-color: var(--primary);
+            color: white;
+        }
+
+        @media (max-width: 500px) {
+            .container {
+                padding: 20px;
+            }
+            
+            .cell {
+                font-size: 2.5rem;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>Tic-Tac-Toe</h1>
+        
+        <div class="game-mode">
+            <button id="pvpBtn" class="active">Player vs Player</button>
+            <button id="pvcBtn">Player vs Computer</button>
+        </div>
+        
+        <div class="game-info" id="gameInfo">Player X's turn</div>
+        
+        <div class="game-board" id="gameBoard">
+            <!-- Cells will be added dynamically -->
+        </div>
+        
+        <div class="controls">
+            <button id="resetBtn">Reset Game</button>
+        </div>
+    </div>
+
+    <script>
+        // DOM Elements
+        const gameBoard = document.getElementById('gameBoard');
+        const gameInfo = document.getElementById('gameInfo');
+        const resetBtn = document.getElementById('resetBtn');
+        const pvpBtn = document.getElementById('pvpBtn');
+        const pvcBtn = document.getElementById('pvcBtn');
+
+        // Game State
+        let board = ['', '', '', '', '', '', '', '', ''];
+        let currentPlayer = 'X';
+        let gameActive = true;
+        let gameMode = 'pvp'; // 'pvp' or 'pvc'
+
+        // Winning Conditions
+        const winningConditions = [
+            [0, 1, 2], [3, 4, 5], [6, 7, 8], // rows
+            [0, 3, 6], [1, 4, 7], [2, 5, 8], // columns
+            [0, 4, 8], [2, 4, 6]             // diagonals
+        ];
+
+        // Initialize the game board
+        function initializeBoard() {
+            gameBoard.innerHTML = '';
+            board = ['', '', '', '', '', '', '', '', ''];
+            currentPlayer = 'X';
+            gameActive = true;
+            gameInfo.textContent = "Player X's turn";
+            
+            // Create 9 cells
+            for (let i = 0; i < 9; i++) {
+                const cell = document.createElement('div');
+                cell.classList.add('cell');
+                cell.setAttribute('data-index', i);
+                cell.addEventListener('click', handleCellClick);
+                gameBoard.appendChild(cell);
+            }
+        }
+
+        // Handle cell click
+        function handleCellClick(e) {
+            const clickedCell = e.target;
+            const clickedCellIndex = parseInt(clickedCell.getAttribute('data-index'));
+            
+            // If cell already used or game not active, ignore
+            if (board[clickedCellIndex] !== '' || !gameActive) {
+                return;
+            }
+            
+            // Update board and UI
+            board[clickedCellIndex] = currentPlayer;
+            clickedCell.textContent = currentPlayer;
+            clickedCell.classList.add(currentPlayer.toLowerCase());
+            
+            // Check for win or draw
+            checkResult();
+        }
+
+        // Check for win or draw
+        function checkResult() {
+            let roundWon = false;
+            
+            // Check all winning conditions
+            for (let i = 0; i < winningConditions.length; i++) {
+                const [a, b, c] = winningConditions[i];
+                
+                if (board[a] === '' || board[b] === '' || board[c] === '') {
+                    continue;
+                }
+                
+                if (board[a] === board[b] && board[b] === board[c]) {
+                    roundWon = true;
+                    
+                    // Highlight winning cells
+                    document.querySelector(`[data-index="${a}"]`).classList.add('winning-cell');
+                    document.querySelector(`[data-index="${b}"]`).classList.add('winning-cell');
+                    document.querySelector(`[data-index="${c}"]`).classList.add('winning-cell');
+                    break;
+                }
+            }
+            
+            // If won
+            if (roundWon) {
+                gameInfo.textContent = `Player ${currentPlayer} wins!`;
+                gameActive = false;
+                return;
+            }
+            
+            // If draw
+            if (!board.includes('')) {
+                gameInfo.textContent = "Game ended in a draw!";
+                gameActive = false;
+                return;
+            }
+            
+            // If game continues
+            changePlayer();
+        }
+
+        // Change player
+        function changePlayer() {
+            currentPlayer = currentPlayer === 'X' ? 'O' : 'X';
+            gameInfo.textContent = `Player ${currentPlayer}'s turn`;
+            
+            // If PVC mode and computer's turn
+            if (gameMode === 'pvc' && currentPlayer === 'O' && gameActive) {
+                setTimeout(computerMove, 500);
+            }
+        }
+
+        // Computer move (simple AI)
+        function computerMove() {
+            if (!gameActive) return;
+            
+            // Try to win first
+            for (let i = 0; i < winningConditions.length; i++) {
+                const [a, b, c] = winningConditions[i];
+                if (board[a] === 'O' && board[b] === 'O' && board[c] === '') {
+                    makeMove(c);
+                    return;
+                }
+                if (board[a] === 'O' && board[c] === 'O' && board[b] === '') {
+                    makeMove(b);
+                    return;
+                }
+                if (board[b] === 'O' && board[c] === 'O' && board[a] === '') {
+                    makeMove(a);
+                    return;
+                }
+            }
+            
+            // Block player from winning
+            for (let i = 0; i < winningConditions.length; i++) {
+                const [a, b, c] = winningConditions[i];
+                if (board[a] === 'X' && board[b] === 'X' && board[c] === '') {
+                    makeMove(c);
+                    return;
+                }
+                if (board[a] === 'X' && board[c] === 'X' && board[b] === '') {
+                    makeMove(b);
+                    return;
+                }
+                if (board[b] === 'X' && board[c] === 'X' && board[a] === '') {
+                    makeMove(a);
+                    return;
+                }
+            }
+            
+            // Take center if available
+            if (board[4] === '') {
+                makeMove(4);
+                return;
+            }
+            
+            // Take a corner if available
+            const corners = [0, 2, 6, 8];
+            const availableCorners = corners.filter(index => board[index] === '');
+            if (availableCorners.length > 0) {
+                const randomCorner = availableCorners[Math.floor(Math.random() * availableCorners.length)];
+                makeMove(randomCorner);
+                return;
+            }
+            
+            // Take any available spot
+            const availableSpots = board.map((cell, index) => cell === '' ? index : null).filter(val => val !== null);
+            if (availableSpots.length > 0) {
+                const randomSpot = availableSpots[Math.floor(Math.random() * availableSpots.length)];
+                makeMove(randomSpot);
+            }
+        }
+
+        // Helper function for computer to make a move
+        function makeMove(index) {
+            board[index] = 'O';
+            const cell = document.querySelector(`[data-index="${index}"]`);
+            cell.textContent = 'O';
+            cell.classList.add('o');
+            checkResult();
+        }
+
+        // Reset game
+        function resetGame() {
+            initializeBoard();
+        }
+
+        // Change game mode
+        function setGameMode(mode) {
+            gameMode = mode;
+            pvpBtn.classList.toggle('active', mode === 'pvp');
+            pvcBtn.classList.toggle('active', mode === 'pvc');
+            resetGame();
+        }
+
+        // Event Listeners
+        resetBtn.addEventListener('click', resetGame);
+        pvpBtn.addEventListener('click', () => setGameMode('pvp'));
+        pvcBtn.addEventListener('click', () => setGameMode('pvc'));
+
+        // Initialize the game
+        initializeBoard();
+    </script>
+</body>
+</html>
